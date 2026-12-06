@@ -79,8 +79,8 @@ The following packages carry ShareAlike obligations and are distributed ONLY as 
 
 Under G-01 Policy `A_revised`, the following sources are excluded from `human_kos_full_dist.sqlite`, `human_kos_core.sqlite`, `human_kos_ext/*.sqlite`, and the D7 Release Kit:
 
-- **GB/T 13745-2009 Classification and Code of Disciplines** (`GBT13745`) — `SAC-GBT-Copyright` (local research only)
-- **WHO International Classification of Functioning, Disability and Health** (`WHO_ICF`) — `CC-BY-ND-3.0-IGO` (local research only)
-- **ILO ISCO-08 International Standard Classification of Occupations** (`ISCO08`) — `ILO-Pre2023-Copyright` (local research only)
-- **PhilPapers Category Taxonomy** (`PHILPAPERS`) — `PhilPapers-NoAITrain` (local research only)
-- **China Occupational Classification Dictionary 2022 (Public Draft)** (`ZYFL_DADIAN`) — `Official-Public-Draft` (local research only)
+- **【学科分类与代码（GB/T 13745-2009）】 GB/T 13745-2009 Classification and Code of Disciplines** (`GBT13745`) — `SAC-GBT-Copyright` (local research only)
+- **【国际功能、残疾和健康分类（ICF）】 WHO International Classification of Functioning, Disability and Health** (`WHO_ICF`) — `CC-BY-ND-3.0-IGO` (local research only)
+- **【国际标准职业分类（ISCO-08）】 ILO ISCO-08 International Standard Classification of Occupations** (`ISCO08`) — `ILO-Pre2023-Copyright` (local research only)
+- **【哲学文献分类（PhilPapers）】 PhilPapers Category Taxonomy** (`PHILPAPERS`) — `PhilPapers-NoAITrain` (local research only)
+- **【中华人民共和国职业分类大典（ZYFL_DADIAN）】 China Occupational Classification Dictionary 2022 (Public Draft)** (`ZYFL_DADIAN`) — `Official-Public-Draft` (local research only)
