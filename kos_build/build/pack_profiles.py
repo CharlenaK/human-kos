@@ -404,6 +404,19 @@ def build_product_3_core_and_ext() -> dict:
     return results
 
 
+# Reader-facing names for the sources that appear in NOTICE §3. A bare source id
+# (`GBT13745`, `WHO_ICF`) or an English title says nothing to a Chinese reader, so the
+# notice leads each entry with `【中文全称（英文缩写）】`. These five never ship, so they
+# have no pack id and no row in the engine's label table.
+SOURCE_DISPLAY_NAMES: dict[str, tuple[str, str]] = {
+    "GBT13745": ("学科分类与代码", "GB/T 13745-2009"),
+    "WHO_ICF": ("国际功能、残疾和健康分类", "ICF"),
+    "ISCO08": ("国际标准职业分类", "ISCO-08"),
+    "PHILPAPERS": ("哲学文献分类", "PhilPapers"),
+    "ZYFL_DADIAN": ("中华人民共和国职业分类大典", "ZYFL_DADIAN"),
+}
+
+
 def write_notice_file(path: Path) -> None:
     lines = [
         "# NOTICE — Human KOS Database II (L1) Attribution & License Boundaries",
@@ -445,7 +458,12 @@ def write_notice_file(path: Path) -> None:
     )
     for p in SOURCE_POLICIES.values():
         if p.dist_tier == "local_only":
-            lines.append(f"- **{p.source_name}** (`{p.source_id}`) — `{p.license_spdx}` ({p.notes or 'local research only'})")
+            names = SOURCE_DISPLAY_NAMES.get(p.source_id)
+            label = f"【{names[0]}（{names[1]}）】 " if names else ""
+            lines.append(
+                f"- **{label}{p.source_name}** (`{p.source_id}`) — `{p.license_spdx}` "
+                f"({p.notes or 'local research only'})"
+            )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
