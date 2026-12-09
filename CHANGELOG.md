@@ -12,6 +12,8 @@ Release procedures and pre/post-release verification gates are defined in [`docs
 ## [Unreleased]
 
 ### Added
+- **`IMPR-01`**: Added GitHub Actions CI workflow (`.github/workflows/ci.yml`) running L1 schema smoke probes, `download_release.py` unit tests, `MANIFEST.json`/`SHA256SUMS.txt` parity, SVG XML checks, and tracked `.sqlite` guards.
+- **`IMPR-04`**: Enhanced `scripts/download_release.py` with `--ext-only`, `--verify-only`, `--manifest` (`MANIFEST.json` / `SHA256SUMS.txt`), atomic `.part` writes, and GitHub REST API asset fallback, plus stdlib unit tests (`kos_build/probes/test_download_release.py`).
 - **`IMPR-02`**: Added repository [`CHANGELOG.md`](./CHANGELOG.md) and [`docs/RELEASE_CHECKLIST.md`](./docs/RELEASE_CHECKLIST.md) aligned with the project's semantic versioning and release verification gates.
 - Added beginner-friendly deployment documentation, links to the companion reference app (`human-kos-example`), and [`CONTRIBUTING.md`](./CONTRIBUTING.md) (`588db4c`).
 

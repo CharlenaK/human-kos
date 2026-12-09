@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Schema, Downloader & Boundary Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Ensure no SQLite binaries are tracked in Git
+        run: |
+          tracked="$(git ls-files '*.sqlite' '*.sqlite-wal' '*.sqlite-shm')"
+          if [ -n "$tracked" ]; then
+            echo "::error::SQLite binaries must not be committed to Git:"
+            echo "$tracked"
+            exit 1
+          fi
+
+      - name: Run L1 schema & bare-SQLite smoke probe
+        run: python kos_build/probes/test_schema_smoke.py
+
+      - name: Run download_release.py layout & verification unit tests (IMPR-04)
+        run: python -m unittest discover -s kos_build/probes -p "test_download_release.py" -v
+
+      - name: Verify MANIFEST.json, SHA256SUMS.txt, and SVG XML integrity
+        run: |
+          python - <<'PY'
+          import json
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = Path(".")
+          manifest = json.loads((root / "docs" / "MANIFEST.json").read_text(encoding="utf-8"))
+          m_hashes = {
+              Path(item["path"]).name: item["sha256"].lower()
+              for item in manifest.get("files", [])
+              if item.get("path", "").endswith(".sqlite")
+          }
+
+          s_hashes = {}
+          for line in (root / "docs" / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines():
+              line = line.strip()
+              if not line:
+                  continue
+              digest, fname = line.split(None, 1)
+              s_hashes[Path(fname.strip()).name] = digest.lower()
+
+          assert m_hashes == s_hashes, f"MANIFEST.json vs SHA256SUMS.txt mismatch: {m_hashes} != {s_hashes}"
+          assert len(m_hashes) == 11, f"Expected 11 SQLite release entries, got {len(m_hashes)}"
+          print(f"[OK] MANIFEST.json and SHA256SUMS.txt agree on all {len(m_hashes)} SQLite assets.")
+
+          svgs = sorted((root / "assets").glob("*.svg"))
+          assert svgs, "Expected SVG assets under assets/"
+          for svg in svgs:
+              ET.parse(svg)
+          print(f"[OK] Parsed {len(svgs)} SVG assets as well-formed XML.")
+          PY
