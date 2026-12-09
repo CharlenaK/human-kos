@@ -214,3 +214,7 @@ All licensing documents, full upstream legal texts, and required credit notices 
   - Defined the six-domain read-only Adapter Contract (isolated 5-facet hybrid search, multi-hop traversal with negative-edge &amp; IC guards, provenance checks, and R\*Tree/Voronoi viewport).
 - **Phase 3 — Reference Example App &amp; Personal Bridge (`L2 + L3`)** ✅ *Completed*
   - Published in companion repository [**`CharlenaK/human-kos-example`**](https://github.com/CharlenaK/human-kos-example): standalone local engine (`kos-engine`), interactive 2D Knowledge World Map, private local ledger (`personal_bridge.sqlite`), and zero-fork Open WebUI integration kit.
+- **Phase 4 — Maintenance & Evolution** 🚧 *Ongoing*
+  - Maintenance work is tracked as numbered items (`BUG-xx` / `FEAT-xx` / `IMPR-xx`) in the project ledger; this roadmap mirrors only shipped outcomes and the public plan, so every link stays inside this repository.
+  - **Shipped since `v1.0.0`**: GitHub Actions CI and boundary checks (`IMPR-01`), `CHANGELOG.md` and the release checklist (`IMPR-02`), a resilient downloader with manifest verification (`IMPR-04`), and reader-facing source names in the licence notice (`IMPR-11`) — see [`CHANGELOG.md`](./CHANGELOG.md).
+  - **Planned**: optional Wikidata label enrichment (`FEAT-05`), offline vectors for the large extension packs (`FEAT-06`), a review of the bridges between the humanities and the natural sciences (`FEAT-08`), and the shared performance regression report (`IMPR-10`).
