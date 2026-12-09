@@ -214,3 +214,7 @@ Human KOS 不把所有词条混成一团，而是按人们最自然的五个视�
   - 完成六域只读适配器契约定义（五维隔离混合检索、含负边与信息量门禁的多跳沿边遍历、许可边界审计与 R\*Tree/Voronoi 地图视口）。
 - **第三阶段 — 参考示例应用与个人知识桥接（`L2 + L3`）** ✅ *已完成*
   - 已发布于配套示例仓库 [**`CharlenaK/human-kos-example`**](https://github.com/CharlenaK/human-kos-example)：独立本地引擎（`kos-engine`）、交互式 2D 知识世界地图、本地独立个人账本（`personal_bridge.sqlite`）及 Open WebUI 零改源码接入套件。
+- **第四阶段 — 维护与演进** 🚧 *进行中*
+  - 维护事项以编号（`BUG-xx`／`FEAT-xx`／`IMPR-xx`）登记在项目台账中；本路线图只映射已交付成果与公开计划，所有链接都留在本仓库内。
+  - **`v1.0.0` 之后已交付**：GitHub Actions CI 与边界检查（`IMPR-01`）、`CHANGELOG.md` 与发版检查单（`IMPR-02`）、支持清单校验的稳健下载器（`IMPR-04`）、许可声明中面向读者的来源名（`IMPR-11`）——详见 [`CHANGELOG.md`](./CHANGELOG.md)。
+  - **计划中**：按需接入 Wikidata 中文标签（`FEAT-05`）、为大型扩展包补离线向量（`FEAT-06`）、复核人文与硬科学之间的桥接边（`FEAT-08`）、双仓共享的性能回归报告（`IMPR-10`）。

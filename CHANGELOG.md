@@ -18,6 +18,7 @@ Release procedures and pre/post-release verification gates are defined in [`docs
 - Added beginner-friendly deployment documentation, links to the companion reference app (`human-kos-example`), and [`CONTRIBUTING.md`](./CONTRIBUTING.md) (`588db4c`).
 
 ### Changed
+- **`IMPR-08`**: Extended the README roadmap (both languages) with a post-`v1.0.0` "Maintenance & Evolution" phase that maps shipped work to this `CHANGELOG` and planned work to its `FEAT` / `IMPR` item IDs, without linking to files outside this repository.
 - **`IMPR-11`**: Updated [`LICENSE/NOTICE.md`](./LICENSE/NOTICE.md) §3 to explicitly name the excluded `local_only` sources for human readers (`b9cf31e`, PR #1).
 
 ### Fixed
