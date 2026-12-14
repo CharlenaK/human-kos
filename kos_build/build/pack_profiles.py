@@ -10,12 +10,13 @@ Single-source derivation (Action Plan §2.3):
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
@@ -43,6 +44,7 @@ def _pack_subset(
     include_embeddings: bool = True,
     exclude_local_only: bool = False,
     exclude_sa: bool = False,
+    pack_meta: Optional[Mapping[str, str]] = None,
 ) -> dict:
     """Create one clean, vacuumed, read-ready SQLite artifact from staging.sqlite."""
     t0 = time.perf_counter()
@@ -204,15 +206,18 @@ def _pack_subset(
     # 10. Copy staging metadata & stamp build_profile
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     con.execute("INSERT OR REPLACE INTO kos_meta SELECT * FROM stg.kos_meta")
-    con.executemany(
-        "INSERT OR REPLACE INTO kos_meta VALUES (?,?,?)",
-        [
-            ("build_profile", profile_name, now),
-            ("packed_at", now, now),
-            ("schema_version", SCHEMA_VERSION, now),
-            ("gate_policies_json", json.dumps(GATE_POLICIES), now),
-        ],
-    )
+    meta_rows = [
+        ("build_profile", profile_name, now),
+        ("packed_at", now, now),
+        ("schema_version", SCHEMA_VERSION, now),
+        ("gate_policies_json", json.dumps(GATE_POLICIES), now),
+    ]
+    # Self-description: a pack states its own id and reader-facing name, so a reader
+    # surface can name a pack it has never heard of without a table in its source code.
+    for key, value in (pack_meta or {}).items():
+        if value is not None and str(value).strip():
+            meta_rows.append((str(key), str(value), now))
+    con.executemany("INSERT OR REPLACE INTO kos_meta VALUES (?,?,?)", meta_rows)
     con.commit()
 
     # Detach staging before FTS5 / R*Tree / VACUUM
@@ -338,6 +343,73 @@ def build_product_2_full_dist() -> dict:
     return res
 
 
+LOCAL_PACK_SPEC_ENV = "KOS_LOCAL_PACK_SPEC_DIR"
+
+
+def local_pack_spec_dir() -> Path:
+    """Where local pack specs live. They are local data, never part of either repo."""
+    raw = os.environ.get(LOCAL_PACK_SPEC_ENV)
+    if raw:
+        return Path(raw).expanduser().resolve()
+    return DATA_REPO_DIR / "_derived" / "local_packs"
+
+
+def load_local_pack_specs() -> List[dict]:
+    """Read `*.json` pack specs; each names a pack and the staging selector it holds."""
+    spec_dir = local_pack_spec_dir()
+    if not spec_dir.is_dir():
+        return []
+    specs: List[dict] = []
+    seen: Set[str] = set()
+    for path in sorted(spec_dir.glob("*.json")):
+        try:
+            spec = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Unreadable local pack spec {path.name}: {exc}") from exc
+        if not isinstance(spec, dict):
+            raise ValueError(f"Local pack spec {path.name} must be a JSON object")
+        pack_id = str(spec.get("pack_id") or "").strip()
+        if not pack_id or any(ch in pack_id for ch in "/\\") or not pack_id[0].isalnum():
+            raise ValueError(f"Local pack spec {path.name} has an invalid pack_id: {pack_id!r}")
+        selector = str(spec.get("selector_sql") or "").strip()
+        if not selector:
+            raise ValueError(f"Local pack spec {path.name} needs selector_sql")
+        if pack_id in seen:
+            raise ValueError(f"Duplicate local pack_id {pack_id!r} in {path.name}")
+        seen.add(pack_id)
+        specs.append({**spec, "pack_id": pack_id, "selector_sql": selector})
+    return specs
+
+
+def build_local_packs() -> dict:
+    """Build every locally specified pack into `local_only_ext/`, described by itself."""
+    local_ext_dir = OUTPUT_DIR / "local_only_ext"
+    local_ext_dir.mkdir(parents=True, exist_ok=True)
+    results: Dict[str, dict] = {}
+    for spec in load_local_pack_specs():
+        pack_id = spec["pack_id"]
+        pack_meta = {
+            "pack_id": pack_id,
+            "pack_label_zh": spec.get("label_zh") or "",
+            "pack_label_en": spec.get("label_en") or "",
+        }
+        results[f"local::{pack_id}"] = _pack_subset(
+            staging_db=STAGING_DIR / "staging.sqlite",
+            out_db=local_ext_dir / f"{pack_id}.sqlite",
+            profile_name=f"local::{pack_id}",
+            node_where_sql=spec["selector_sql"],
+            node_params=tuple(spec.get("node_params") or ()),
+            include_aei_cal=bool(spec.get("include_aei_cal", False)),
+            include_fts=True,
+            include_rtree=True,
+            include_embeddings=bool(spec.get("include_embeddings", True)),
+            exclude_local_only=bool(spec.get("exclude_local_only", False)),
+            exclude_sa=bool(spec.get("exclude_sa", False)),
+            pack_meta=pack_meta,
+        )
+    return results
+
+
 def build_product_3_core_and_ext() -> dict:
     """Product 3: Tier A Core (human_kos_core.sqlite) + Tier B Extensions (human_kos_ext/*.sqlite)."""
     ext_dir = OUTPUT_DIR / "human_kos_ext"
@@ -385,36 +457,33 @@ def build_product_3_core_and_ext() -> dict:
             exclude_sa=False,  # SA sources allowed in their own isolated ext packs (dila, edam, unesco, iscedf)
         )
 
-    # Local-only ICF d-branch ext (kept strictly outside human_kos_ext / D7!)
-    local_ext_dir = OUTPUT_DIR / "local_only_ext"
-    local_ext_dir.mkdir(parents=True, exist_ok=True)
-    results["local_only_icf_d"] = _pack_subset(
-        staging_db=STAGING_DIR / "staging.sqlite",
-        out_db=local_ext_dir / "icf_d_local.sqlite",
-        profile_name="local_only_icf_d",
-        node_where_sql="n.node_id IN (SELECT node_id FROM stg.staging_pack_membership WHERE pack_group = 'local_ext_icf_d')",
-        include_aei_cal=False,
-        include_fts=True,
-        include_rtree=True,
-        include_embeddings=True,
-        exclude_local_only=False,
-        exclude_sa=False,
-    )
+    # Local-only packs (kept strictly outside human_kos_ext / D7). Which packs exist is
+    # local data, not a list in this source tree: see `build_local_packs`.
+    results.update(build_local_packs())
     write_notice_file(OUTPUT_DIR / "NOTICE")
     return results
 
 
-# Reader-facing names for the sources that appear in NOTICE §3. A bare source id
-# (`GBT13745`, `WHO_ICF`) or an English title says nothing to a Chinese reader, so the
-# notice leads each entry with `【中文全称（英文缩写）】`. These five never ship, so they
-# have no pack id and no row in the engine's label table.
-SOURCE_DISPLAY_NAMES: dict[str, tuple[str, str]] = {
-    "GBT13745": ("学科分类与代码", "GB/T 13745-2009"),
-    "WHO_ICF": ("国际功能、残疾和健康分类", "ICF"),
-    "ISCO08": ("国际标准职业分类", "ISCO-08"),
-    "PHILPAPERS": ("哲学文献分类", "PhilPapers"),
-    "ZYFL_DADIAN": ("中华人民共和国职业分类大典", "ZYFL_DADIAN"),
-}
+# Reader-facing names for NOTICE §3 come from a local data manifest, never from this
+# source tree: the excluded sources are named in NOTICE.md and nowhere else, so adding
+# such a source needs no edit here and no release of the engine.
+NOTICE_LABELS_FILENAME = "notice_source_labels.json"
+
+
+def _load_notice_source_labels() -> Dict[str, Tuple[str, str]]:
+    """Optional `{source_id: [中文全称, 英文缩写]}` manifest under the data repository."""
+    path = DATA_REPO_DIR / "_derived" / NOTICE_LABELS_FILENAME
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    labels: Dict[str, Tuple[str, str]] = {}
+    for source_id, pair in data.items():
+        if isinstance(pair, (list, tuple)) and len(pair) == 2:
+            labels[str(source_id)] = (str(pair[0]), str(pair[1]))
+    return labels
 
 
 def write_notice_file(path: Path) -> None:
@@ -456,9 +525,10 @@ def write_notice_file(path: Path) -> None:
             "",
         ]
     )
+    notice_labels = _load_notice_source_labels()
     for p in SOURCE_POLICIES.values():
         if p.dist_tier == "local_only":
-            names = SOURCE_DISPLAY_NAMES.get(p.source_id)
+            names = notice_labels.get(p.source_id)
             label = f"【{names[0]}（{names[1]}）】 " if names else ""
             lines.append(
                 f"- **{label}{p.source_name}** (`{p.source_id}`) — `{p.license_spdx}` "

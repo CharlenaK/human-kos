@@ -47,7 +47,6 @@ EMBED_PACK_GROUPS = (
     "ext_iscedf",
     "ext_compendium",
     "ext_unesco",
-    "local_ext_icf_d",
 )
 EMBED_LOCAL_SOURCES = ("GBT13745", "WHO_ICF", "ISCO08", "ZYFL_DADIAN", "PHILPAPERS")
 

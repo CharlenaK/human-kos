@@ -353,14 +353,14 @@ def probe_section_5_1_extras(
             "SELECT COUNT(*) FROM kos_nodes n WHERE n.source_id='WHO_ICF' AND n.is_root=0 AND n.parent_id IS NULL"
         ).fetchone()[0]
         d4552_bc = con.execute("SELECT breadcrumb_path FROM kos_nodes WHERE node_id='icf:d4552'").fetchone()
-        icf_d_cnt = con.execute("SELECT COUNT(*) FROM kos_nodes WHERE source_id='WHO_ICF' AND source_code LIKE 'd%'").fetchone()[0]
+        d_coded_cnt = con.execute("SELECT COUNT(*) FROM kos_nodes WHERE source_id='WHO_ICF' AND source_code LIKE 'd%'").fetchone()[0]
         con.close()
         bc_val = d4552_bc[0] if d4552_bc else ""
         res["who_icf_local"] = {
             "orphans": icf_orphans,
-            "d_branch_coded": icf_d_cnt,
+            "d_branch_coded": d_coded_cnt,
             "d4552_breadcrumb": bc_val,
-            "pass": icf_orphans == 0 and "d4552" in bc_val and "d455" in bc_val and icf_d_cnt == 458,
+            "pass": icf_orphans == 0 and "d4552" in bc_val and "d455" in bc_val and d_coded_cnt == 458,
         }
 
     # 3. cn_rel.sqlite: cn_alias >= 300k & provenance = CC-BY-SA-4.0

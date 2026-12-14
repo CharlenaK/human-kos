@@ -1509,9 +1509,9 @@ class StagingBuilder:
             if code.startswith("d"):
                 d_branch_count += 1
 
+            # Membership is plain `full_local`; a sub-pack is cut by a local pack spec
+            # (selector over staging rows), never by a pack name baked into this source.
             pgs = ["full_local"]
-            if is_d_branch:
-                pgs.append("local_ext_icf_d")
 
             extra = {}
             if code_chain:
